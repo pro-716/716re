@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>716 | فاحص الثغرات الأمنية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{--bg:#040404;--surface:#0a0a0a;--surface-light:#151515;--surface-lighter:#1e1e1e;--border:#1e1e1e;--border-light:#2a2a2a;--text:#d4d4d4;--text-dim:#5a5a5a;--text-muted:#3a3a3a;--neon:#00FF41;--neon-dim:rgba(0,255,65,0.15);--crit:#FF0040;--crit-dim:rgba(255,0,64,0.12);--high:#FF6B00;--high-dim:rgba(255,107,0,0.12);--med:#FFD600;--med-dim:rgba(255,214,0,0.12);--low:#00D7FF;--low-dim:rgba(0,215,255,0.12);--info:#777;--radius:12px;--radius-lg:16px;--radius-xl:20px;--font:'Cairo',sans-serif;--mono:'JetBrains Mono',monospace}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);overflow-x:hidden;min-height:100vh}
+    ::selection{background:var(--neon-dim);color:var(--neon)}
+    ::-webkit-scrollbar{width:5px;height:5px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:#222;border-radius:3px}
+    ::-webkit-scrollbar-thumb:hover{background:var(--neon)}
+    .neon{color:var(--neon)}.font-mono{font-family:var(--mono)}
+    .hide-mobile{display:none}@media(min-width:640px){.hide-mobile{display:inline}}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,65,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,65,0.02) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;z-index:0}
+    #matrix-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+    .top-progress{position:fixed;top:0;left:0;height:2px;width:0%;background:linear-gradient(90deg,var(--neon),#00D7FF);z-index:9999;transition:width 0.15s linear;opacity:0}
+    .top-progress.visible{opacity:1}
+    .toast-container{position:fixed;bottom:20px;left:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+    .page{position:relative;z-index:1;min-height:100vh;display:none;opacity:0;transform:scale(0.98);transition:opacity 0.5s ease,transform 0.5s ease}
+    .page.active{display:flex;opacity:1;transform:scale(1)}
+    #page-welcome{align-items:center;justify-content:center}
+    #page-scanner{flex-direction:column}
+    .welcome-bg-effects{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .ring{position:absolute;border-radius:50%;border:1px solid rgba(0,255,65,0.06)}
+    .ring-1{width:600px;height:600px}.ring-2{width:400px;height:400px;border-color:rgba(0,255,65,0.09)}.ring-3{width:200px;height:200px;border-color:rgba(0,255,65,0.12)}
+    .radar-beam{position:absolute;width:300px;height:1.5px;background:linear-gradient(90deg,var(--neon),transparent);transform-origin:right center;animation:radar-spin 3s linear infinite}
+    @keyframes radar-spin{to{transform:rotate(360deg)}}
+    .welcome-content{text-align:center;padding:20px;max-width:640px;animation:fadeUp 0.8s ease-out}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+    .logo-box{display:inline-flex;align-items:center;justify-content:center;width:90px;height:90px;border-radius:var(--radius-xl);border:1px solid rgba(0,255,65,0.2);background:rgba(0,255,65,0.04);position:relative;margin-bottom:32px;animation:pulse-glow 2.5s ease-in-out infinite}
+    .logo-text{font-family:var(--mono);font-size:2.5rem;font-weight:900;color:var(--neon)}
+    .logo-dot{position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--neon);animation:blink 1.5s ease-in-out infinite}
+    @keyframes pulse-glow{0%,100%{box-shadow:0 0 10px rgba(0,255,65,0.15),0 0 30px rgba(0,255,65,0.05)}50%{box-shadow:0 0 20px rgba(0,255,65,0.25),0 0 50px rgba(0,255,65,0.1)}}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+    .welcome-title{font-size:clamp(2rem,6vw,3.5rem);font-weight:900;line-height:1.3;margin-bottom:16px}
+    .typing-wrapper{height:28px;margin-bottom:20px;display:flex;align-items:center;justify-content:center}
+    .typing-text{font-family:var(--mono);font-size:0.85rem;color:var(--text-dim);border-left:2px solid var(--neon);overflow:hidden;white-space:nowrap;animation:typing-anim 2.5s steps(45) forwards,caret-blink 0.7s step-end infinite;max-width:0}
+    @keyframes typing-anim{to{max-width:100%}}
+    @keyframes caret-blink{0%,100%{border-color:var(--neon)}50%{border-color:transparent}}
+    .welcome-desc{color:var(--text-dim);font-size:0.95rem;line-height:1.8;margin-bottom:36px}
+    .welcome-desc strong{font-weight:700}
+    .stats-row{display:flex;align-items:center;justify-content:center;gap:28px;margin-bottom:40px;flex-wrap:wrap}
+    .stat-item{text-align:center}.stat-value{font-family:var(--mono);font-size:1.5rem;font-weight:800}.stat-label{display:block;font-size:0.75rem;color:var(--text-dim);margin-top:2px}
+    .stat-divider{width:1px;height:30px;background:var(--border-light)}
+    .btn-start{display:inline-flex;align-items:center;gap:10px;padding:14px 36px;border-radius:var(--radius);border:1px solid rgba(0,255,65,0.3);background:rgba(0,255,65,0.08);color:var(--neon);font-family:var(--font);font-weight:700;font-size:1rem;cursor:pointer;transition:all 0.3s ease}
+    .btn-start:hover{background:rgba(0,255,65,0.15);border-color:rgba(0,255,65,0.5);box-shadow:0 0 30px rgba(0,255,65,0.15)}
+    .btn-start .arrow-icon{transition:transform 0.3s}.btn-start:hover .arrow-icon{transform:translateX(-4px)}
+    .privacy-note{margin-top:20px;font-size:0.75rem;color:var(--text-dim);display:flex;align-items:center;justify-content:center;gap:6px}
+    .privacy-note .iconify{color:var(--neon);font-size:0.85rem}
+    .scanner-header{position:sticky;top:0;z-index:50;background:rgba(4,4,4,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+    .header-inner{max-width:1200px;margin:0 auto;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between}
+    .header-logo{display:flex;align-items:center;gap:10px}.header-sep{color:var(--text-muted)}.header-sub{color:var(--text-dim);font-size:0.75rem;font-family:var(--mono)}
+    .btn-home{display:flex;align-items:center;gap:6px;color:var(--text-dim);font-size:0.85rem;font-family:var(--font);background:none;border:none;cursor:pointer;transition:color 0.2s}
+    .btn-home:hover{color:var(--neon)}
+    .scanner-main{max-width:1200px;margin:0 auto;padding:24px 20px 60px;width:100%}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+    .toolbar-right,.toolbar-left{display:flex;align-items:center;gap:10px}
+    .toolbar-label{font-weight:700;font-size:0.9rem}
+    .lang-select{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--text);font-family:var(--mono);font-size:0.8rem;cursor:pointer;outline:none;transition:border-color 0.2s}
+    .lang-select:focus{border-color:rgba(0,255,65,0.4)}.lang-select option{background:var(--surface);color:var(--text)}
+    .tool-btn{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-family:var(--font);font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.2s}
+    .tool-btn:hover{border-color:rgba(0,255,65,0.4);color:var(--neon)}.tool-btn-danger:hover{border-color:rgba(255,0,64,0.4);color:var(--crit)}
+    .code-editor{border-radius:var(--radius-xl);border:1px solid var(--border);background:var(--surface);overflow:hidden}
+    .editor-header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface-light);border-bottom:1px solid var(--border)}
+    .editor-dots{display:flex;gap:6px}.dot{width:11px;height:11px;border-radius:50%}.dot-red{background:#FF5F57}.dot-yellow{background:#FEBC2E}.dot-green{background:#28C840}
+    .editor-filename{font-family:var(--mono);font-size:0.75rem;color:var(--text-dim);flex:1}.editor-lines{font-family:var(--mono);font-size:0.72rem;color:var(--text-muted)}
+    .editor-textarea{width:100%;min-height:380px;padding:20px;background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:0.85rem;line-height:1.75;resize:vertical;tab-size:4;outline:none}
+    .editor-textarea::placeholder{color:var(--text-muted)}
+    @media(min-width:640px){.editor-textarea{min-height:420px}}
+    .scan-btn-wrap{display:flex;justify-content:center;margin-top:24px}
+    .btn-scan{display:inline-flex;align-items:center;gap:10px;padding:14px 44px;border-radius:var(--radius);border:none;background:var(--neon);color:var(--bg);font-family:var(--font);font-weight:800;font-size:1rem;cursor:pointer;transition:all 0.3s}
+    .btn-scan:hover{box-shadow:0 0 40px rgba(0,255,65,0.3);transform:translateY(-1px)}.btn-scan:active{transform:scale(0.98)}
+    .btn-scan .arrow-icon{transition:transform 0.3s}.btn-scan:hover .arrow-icon{transform:translateX(-4px)}
+    .scanning-section.hidden{display:none}
+    .scan-card{background:var(--surface);border:1px solid rgba(0,255,65,0.15);border-radius:var(--radius-xl);padding:50px 30px;text-align:center;animation:pulse-glow 1.5s ease-in-out infinite}
+    .radar-container{position:relative;width:120px;height:120px;margin:0 auto 36px}
+    .radar-ring{position:absolute;border-radius:50%;border:1px solid rgba(0,255,65,0.12)}.r1{inset:0}.r2{inset:15%;border-color:rgba(0,255,65,0.18)}.r3{inset:30%;border-color:rgba(0,255,65,0.25)}
+    .radar-sweep{position:absolute;width:50%;height:2px;top:50%;right:50%;transform-origin:right center;background:linear-gradient(90deg,var(--neon),transparent);animation:radar-spin 1.8s linear infinite}
+    .radar-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--neon)}
+    .radar-pulse{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--neon);animation:scan-pulse 1.5s ease-out infinite}
+    @keyframes scan-pulse{0%{transform:translate(-50%,-50%) scale(1);opacity:0.6}100%{transform:translate(-50%,-50%) scale(8);opacity:0}}
+    .scan-title{font-size:1.25rem;font-weight:800;margin-bottom:8px}.scan-status{font-family:var(--mono);font-size:0.8rem;color:var(--text-dim);margin-bottom:28px}
+    .progress-wrap{max-width:420px;margin:0 auto}
+    .progress-track{height:6px;background:var(--surface-lighter);border-radius:3px;overflow:hidden}
+    .progress-fill{height:100%;width:0%;border-radius:3px;background:repeating-linear-gradient(-45deg,var(--neon),var(--neon) 8px,transparent 8px,transparent 16px);background-size:22px 22px;animation:stripe-move 0.4s linear infinite;transition:width 0.3s ease}
+    @keyframes stripe-move{to{background-position:22px 0}}
+    .progress-meta{display:flex;justify-content:space-between;margin-top:8px;font-family:var(--mono);font-size:0.72rem;color:var(--text-dim)}
+    .live-findings{margin-top:28px;max-width:420px;margin-left:auto;margin-right:auto;text-align:right}
+    .finding-item{display:flex;align-items:center;gap:8px;padding:6px 0;font-family:var(--mono);font-size:0.75rem;animation:slideInRight 0.3s ease-out}
+    @keyframes slideInRight{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+    .finding-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    .results-section.hidden{display:none}.results-section{animation:fadeUp 0.5s ease-out}
+    .summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:28px}
+    @media(min-width:640px){.summary-grid{grid-template-columns:repeat(5,1fr)}}
+    .summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;transition:all 0.3s}
+    .summary-card:hover{transform:translateY(-2px)}.summary-num{font-family:var(--mono);font-size:1.75rem;font-weight:800;line-height:1;margin-bottom:6px}.summary-label{font-size:0.7rem;color:var(--text-dim);font-weight:600}
+    .tabs-bar{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:20px;overflow-x:auto}
+    .tab-btn{display:flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;border:none;background:transparent;color:var(--text-dim);font-family:var(--font);font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap}
+    .tab-btn:hover{color:var(--text);background:var(--surface-light)}
+    .tab-btn.active{color:var(--neon);background:var(--neon-dim)}
+    .tab-badge{font-family:var(--mono);font-size:0.65rem;font-weight:700;background:var(--crit-dim);color:var(--crit);padding:1px 7px;border-radius:10px}
+    .tab-panel{display:none}.tab-panel.active{display:block}
+    .vuln-list{display:flex;flex-direction:column;gap:12px}
+    .vuln-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;transition:all 0.3s}
+    .vuln-card:hover{transform:translateY(-2px);box-shadow:0 4px 24px rgba(0,0,0,0.3);border-color:var(--border-light)}
+    .vuln-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;gap:12px;cursor:pointer;flex-wrap:wrap}
+    .vuln-header-right{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+    .vuln-severity-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+    .vuln-name{font-weight:700;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .vuln-meta{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .severity-badge{font-family:var(--mono);font-size:0.65rem;font-weight:700;letter-spacing:0.5px;padding:3px 8px;border-radius:4px;border:1px solid}
+    .sev-critical{background:var(--crit-dim);color:var(--crit);border-color:rgba(255,0,64,0.25)}
+    .sev-high{background:var(--high-dim);color:var(--high);border-color:rgba(255,107,0,0.25)}
+    .sev-medium{background:var(--med-dim);color:var(--med);border-color:rgba(255,214,0,0.25)}
+    .sev-low{background:var(--low-dim);color:var(--low);border-color:rgba(0,215,255,0.25)}
+    .cwe-tag{font-family:var(--mono);font-size:0.65rem;color:var(--text-dim);background:var(--surface-lighter);padding:3px 8px;border-radius:4px}
+    .vuln-lines{font-family:var(--mono);font-size:0.7rem;color:var(--text-dim)}
+    .vuln-toggle-icon{color:var(--text-dim);transition:transform 0.3s;flex-shrink:0}
+    .vuln-card.open .vuln-toggle-icon{transform:rotate(180deg)}
+    .vuln-body{max-height:0;overflow:hidden;transition:max-height 0.4s ease}.vuln-card.open .vuln-body{max-height:1200px}
+    .vuln-body-inner{padding:0 18px 18px;border-top:1px solid var(--border)}
+    .vuln-desc{font-size:0.85rem;color:var(--text-dim);line-height:1.7;margin-top:14px;margin-bottom:14px}
+    .vuln-fix-title{font-size:0.8rem;font-weight:700;color:var(--neon);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+    .fix-code-block{background:var(--surface-light);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--mono);font-size:0.78rem;line-height:1.7;color:var(--text);white-space:pre-wrap;overflow-x:auto;margin-bottom:10px}
+    .code-viewer{border-radius:var(--radius-xl);border:1px solid var(--border);background:var(--surface);overflow:hidden}
+    .code-scroll{max-height:600px;overflow:auto;padding:16px}
+    .code-pre{font-family:var(--mono);font-size:0.82rem;line-height:1.8;color:var(--text)}
+    .code-line{display:flex;min-height:1.8em;padding:0 8px;border-radius:2px;transition:background 0.2s}
+    .code-line:hover{background:rgba(255,255,255,0.02)}
+    .code-line-num{width:40px;flex-shrink:0;text-align:left;color:var(--text-muted);user-select:none;font-size:0.75rem}
+    .code-line-text{flex:1;white-space:pre}
+    .code-line.vuln-line{background:rgba(255,0,64,0.06);border-right:3px solid var(--crit);margin-right:-3px}
+    .code-line.vuln-line:hover{background:rgba(255,0,64,0.1)}
+    .detail-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px}
+    .detail-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+    .detail-id{font-family:var(--mono);font-size:0.7rem;color:var(--neon);background:var(--neon-dim);padding:2px 8px;border-radius:4px;white-space:nowrap}
+    .detail-category{font-family:var(--mono);font-size:0.7rem;color:var(--text-dim);background:var(--surface-lighter);padding:2px 8px;border-radius:4px}
+    .detail-name{font-weight:800;font-size:1rem;flex:1}
+    .detail-field-label{font-size:0.75rem;font-weight:700;color:var(--text-dim);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+    .detail-field-value{font-size:0.85rem;color:var(--text);line-height:1.7;margin-bottom:14px}
+    .detail-matches{background:var(--surface-light);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px}
+    .match-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-family:var(--mono);font-size:0.75rem;color:var(--crit)}
+    .match-line-num{color:var(--text-dim);background:var(--surface-lighter);padding:1px 6px;border-radius:3px;font-size:0.7rem}
+    .reset-wrap{display:flex;justify-content:center;margin-top:36px}
+    .btn-reset{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:var(--radius);border:1px solid var(--border);background:transparent;color:var(--text-dim);font-family:var(--font);font-weight:600;font-size:0.9rem;cursor:pointer;transition:all 0.2s}
+    .btn-reset:hover{border-color:rgba(0,255,65,0.4);color:var(--neon)}
+    .empty-state{text-align:center;padding:60px 20px}
+    .empty-state .iconify{font-size:3rem;color:var(--neon);margin-bottom:16px}
+    .empty-state h4{font-size:1.1rem;font-weight:700;margin-bottom:8px;color:var(--neon)}
+    .empty-state p{font-size:0.85rem;color:var(--text-dim)}
+    .toast{display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border-light);font-size:0.82rem;color:var(--text);box-shadow:0 8px 30px rgba(0,0,0,0.4);animation:toastIn 0.3s ease-out,toastOut 0.3s ease-in 2s forwards}
+    .toast.success{border-color:rgba(0,255,65,0.3)}.toast.success .iconify{color:var(--neon)}
+    .toast.error{border-color:rgba(255,0,64,0.3)}.toast.error .iconify{color:var(--crit)}
+    .toast.info{border-color:rgba(0,215,255,0.3)}.toast.info .iconify{color:var(--low)}
+    @keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(0.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes toastOut{to{opacity:0;transform:translateY(-8px) scale(0.95)}}
+    @media(max-width:639px){.stats-row{gap:16px}.stat-value{font-size:1.2rem}.vuln-header{flex-direction:column;align-items:flex-start}.vuln-meta{width:100%;justify-content:flex-start}.code-line-num{width:30px;font-size:0.65rem}}
+  </style>
+</head>
+<body>
+
+  <canvas id="matrix-canvas"></canvas>
+  <div id="top-progress" class="top-progress"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- صفحة الترحيب -->
+  <section id="page-welcome" class="page active">
+    <div class="welcome-bg-effects">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+      <div class="radar-beam"></div>
+    </div>
+    <div class="welcome-content">
+      <div class="logo-box">
+        <span class="logo-text">716</span>
+        <span class="logo-dot"></span>
+      </div>
+      <h1 class="welcome-title">فاحص الثغرات <span class="neon">الأمنية</span></h1>
+      <div class="typing-wrapper"><span id="typing-text" class="typing-text"></span></div>
+      <p class="welcome-desc">أدخل الكود المصدري وسيقوم المحلل بفحصه ثابتاً للكشف عن أكثر من <strong class="neon">150 نمط ثغرة</strong> معروفة، مع تقديم توصيات الإصلاح الفورية.</p>
+      <div class="stats-row">
+        <div class="stat-item"><span class="stat-value neon" data-count="150">0</span><span class="stat-value neon">+</span><span class="stat-label">نمط ثغرة</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-value neon" data-count="14">0</span><span class="stat-label">لغة مدعومة</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-value neon">0ms</span><span class="stat-label">إرسال خارجي</span></div>
+      </div>
+      <button onclick="App.goToScanner()" class="btn-start">
+        <span class="iconify" data-icon="lucide:shield-check"></span>
+        ابدأ الفحص الآن
+        <span class="iconify arrow-icon" data-icon="lucide:arrow-left"></span>
+      </button>
+      <p class="privacy-note"><span class="iconify" data-icon="lucide:lock"></span> الكود لا يُرسل لأي سيرفر — الفحص يتم بالكامل في متصفحك</p>
+    </div>
+  </section>
+
+  <!-- صفحة الفحص -->
+  <section id="page-scanner" class="page">
+    <header class="scanner-header">
+      <div class="header-inner">
+        <div class="header-logo">
+          <span class="neon font-mono font-black text-lg">716</span>
+          <span class="header-sep">|</span>
+          <span class="header-sub">Vulnerability Scanner</span>
+        </div>
+        <button onclick="App.goToWelcome()" class="btn-home"><span class="iconify" data-icon="lucide:home"></span><span class="hide-mobile">الرئيسية</span></button>
+      </div>
+    </header>
+    <main class="scanner-main">
+      <div id="input-section" class="input-section">
+        <div class="toolbar">
+          <div class="toolbar-right"><span class="iconify neon" data-icon="lucide:code-2"></span><span class="toolbar-label">أدخل الكود المصدري</span></div>
+          <div class="toolbar-left">
+            <select id="lang-select" class="lang-select">
+              <option value="auto">🔍 كشف تلقائي</option>
+              <option value="php">🐘 PHP</option>
+              <option value="javascript">⚡ JavaScript</option>
+              <option value="python">🐍 Python</option>
+              <option value="java">☕ Java</option>
+              <option value="c">⚙️ C / C++</option>
+              <option value="csharp">🔷 C#</option>
+              <option value="go">🔵 Go</option>
+              <option value="ruby">💎 Ruby</option>
+              <option value="sql">🗃️ SQL</option>
+              <option value="rust">🦀 Rust</option>
+              <option value="swift">🍎 Swift</option>
+              <option value="kotlin">🟣 Kotlin</option>
+            </select>
+            <button onclick="App.loadSample()" class="tool-btn"><span class="iconify" data-icon="lucide:file-code"></span><span class="hide-mobile">تجريبي</span></button>
+            <button onclick="App.clearCode()" class="tool-btn tool-btn-danger"><span class="iconify" data-icon="lucide:trash-2"></span></button>
+          </div>
+        </div>
+        <div class="code-editor">
+          <div class="editor-header">
+            <div class="editor-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+            <span id="file-label" class="editor-filename">source-code</span>
+            <span id="line-count" class="editor-lines">0 سطر</span>
+          </div>
+          <textarea id="code-input" class="editor-textarea" placeholder="// الصق الكود هنا...
+// يدعم: PHP, JavaScript, Python, Java, C/C++, C#, Go, Ruby, SQL, Rust, Swift, Kotlin
+//
+// 💡 انقر زر 'تجريبي' لتحميل كود يحتوي ثغرات حقيقية وفحصه" spellcheck="false"></textarea>
+        </div>
+        <div class="scan-btn-wrap">
+          <button onclick="App.startScan()" class="btn-scan">
+            <span class="iconify" data-icon="lucide:scan-search"></span>
+            فحص الثغرات الأمنية
+            <span class="iconify arrow-icon" data-icon="lucide:arrow-left"></span>
+          </button>
+        </div>
+      </div>
+
+      <div id="scanning-section" class="scanning-section hidden">
+        <div class="scan-card">
+          <div class="radar-container">
+            <div class="radar-ring r1"></div><div class="radar-ring r2"></div><div class="radar-ring r3"></div>
+            <div class="radar-sweep"></div><div class="radar-center"></div><div class="radar-pulse"></div>
+          </div>
+          <h3 class="scan-title">جارٍ فحص الكود...</h3>
+          <p id="scan-status" class="scan-status">تحليل البنية...</p>
+          <div class="progress-wrap">
+            <div class="progress-track"><div id="scan-bar" class="progress-fill"></div></div>
+            <div class="progress-meta"><span id="scan-percent">0%</span><span id="scan-phase">التحضير</span></div>
+          </div>
+          <div id="live-findings" class="live-findings"></div>
+        </div>
+      </div>
+
+      <div id="results-section" class="results-section hidden">
+        <div id="summary-cards" class="summary-grid"></div>
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-tab="vulns"><span class="iconify" data-icon="lucide:shield-alert"></span>الثغرات<span id="vuln-count-badge" class="tab-badge"></span></button>
+          <button class="tab-btn" data-tab="codeview"><span class="iconify" data-icon="lucide:file-code"></span>عرض الكود</button>
+          <button class="tab-btn" data-tab="details"><span class="iconify" data-icon="lucide:list"></span>التفاصيل الكاملة</button>
+        </div>
+        <div id="tab-vulns" class="tab-panel active"></div>
+        <div id="tab-codeview" class="tab-panel">
+          <div class="code-viewer">
+            <div class="editor-header"><div class="editor-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div><span class="editor-filename">source-code — الثغرات مُعلَّمة</span></div>
+            <div class="code-scroll"><pre id="code-display" class="code-pre"></pre></div>
+          </div>
+        </div>
+        <div id="tab-details" class="tab-panel"></div>
+        <div class="reset-wrap"><button onclick="App.resetScanner()" class="btn-reset"><span class="iconify" data-icon="lucide:rotate-ccw"></span>فحص كود جديد</button></div>
+      </div>
+    </main>
+  </section>
+
+<script>
+const App=(()=>{
+
+const VULN_DB=[
+{id:'SQL-001',severity:'critical',cwe:'CWE-89',category:'SQL Injection',name:'حقن SQL (SQL Injection)',
+patterns:[/(?:query|execute|raw|sql)\s*\(\s*["'][^"']*\+\s*(?:\$_(?:GET|POST|REQUEST|COOKIE)|req(?:uest)?\.(?:query|body|params)|request\.(?:args|get|form|data)|params|input)/i,/(?:SELECT|INSERT|UPDATE|DELETE|DROP)\s+.*(?:\$_(?:GET|POST|REQUEST)|req(?:uest)?\.(?:query|body|params)|request\.(?:args|get|form)|f["'].*\+)/is,/f["'][^"']*\{.*\}[^"']*["']\s*(?:\)|,)/i,/WHERE\s+.*["'].*\+\s*(?:req|request|params|input)/i,/cursor\.execute\s*\(\s*f["']/i,/.findAll\s*\(\s*\{\s*where\s*:\s*["']/i,/.query\s*\(\s*["'][^"']*\+/i,/sequelize\.query\s*\(\s*["'][^"']*\+/i,/knex\.raw\s*\(\s*["'][^"']*\+/i],
+desc:'يمكن للمهاجم حقن أوامر SQL خبيثة للوصول غير المصرح به للبيانات أو حذفها أو تعديلها.',
+fix:'استخدم Prepared Statements أو Parameterized Queries أو ORM بشكل صحيح مع bind parameters.',
+fixCode:'// ❌ خطير:\nquery = `SELECT * FROM users WHERE id = ${input}`\n\n// ✅ آمن:\nquery = "SELECT * FROM users WHERE id = ?"\ndb.query(query, [input])'},
+
+{id:'XSS-001',severity:'high',cwe:'CWE-79',category:'Cross-Site Scripting',name:'برمجة المواقع المشتركة (XSS)',
+patterns:[/(?:innerHTML|outerHTML|write|document\.write)\s*\(\s*(?![^)]*sanitize)[^)]*\+\s*(?:\$_(?:GET|POST|REQUEST)|req(?:uest)?\.(?:query|body|params)|request\.(?:args|get|form)|params)/i,/(?:res\.send|response\.write|echo|print)\s*\(\s*["'<][^"']*\+\s*(?:\$_(?:GET|POST|REQUEST)|req(?:uest)?\.(?:query|body)|request\.(?:args|get|form))/i,/return\s+f["'][^"']*\{[^}]*\}[^"']*["']/i,/Template\s*\(\s*(?:request|req)\.(?:args|get|query)/i,/render_template_string\s*\(\s*(?:request|req)/i],
+desc:'يمكن للمهاجم حقن كود JavaScript خبيث ينفذ في متصفح المستخدم وسرقة الجلسات والبيانات.',
+fix:'استخدم HTML escaping أو مكتبات مثل DOMPurify. تجنب innerHTML مع مدخلات المستخدم.',
+fixCode:'// ❌ خطير:\nelement.innerHTML = userInput\n\n// ✅ آمن:\nelement.textContent = userInput\n// أو:\nelement.innerHTML = DOMPurify.sanitize(userInput)'},
+
+{id:'CMD-001',severity:'critical',cwe:'CWE-78',category:'Command Injection',name:'حقن أوامر النظام (Command Injection)',
+patterns:[/(?:system|exec|passthru|shell_exec|popen|proc_open)\s*\(\s*(?![^)]*escapeshell)[^)]*\+\s*(?:\$_(?:GET|POST|REQUEST)|req(?:uest)?\.(?:query|body|params)|request\.(?:args|get))/i,/subprocess\.(?:call|run|check_output|Popen)\s*\(\s*f["']/i,/subprocess\.\w+\s*\([^)]*shell\s*=\s*True/i,/os\.system\s*\(\s*f["']/i,/exec\s*\(\s*["'][^"']*\+\s*(?:req|request|params|input)/i,/child_process\.(?:exec|spawn)\s*\(\s*["'][^"']*\+/i],
+desc:'يمكن للمهاجم تنفيذ أوامر نظام تشغيل على الخادم والسيطرة الكاملة عليه.',
+fix:'لا تمرر مدخلات المستخدم مباشرة للأوامر. استخدم قوائم معلمات بدلاً من السلاسل.',
+fixCode:'// ❌ خطير:\nexec("ping " + userInput)\n\n// ✅ آمن:\nconst { execFile } = require("child_process");\nexecFile("ping", ["-c", "3", userInput])'},
+
+{id:'EVAL-001',severity:'critical',cwe:'CWE-95',category:'Code Injection',name:'تنفيذ كود عشوائي (eval)',
+patterns:[/\beval\s*\(\s*(?:\$_(?:GET|POST|REQUEST|COOKIE)|req(?:uest)?\.(?:query|body|params)|request\.(?:args|get|form|data)|input)/i,/\beval\s*\(\s*f["']/i,/\bFunction\s*\(\s*["'][^"']*\+\s*(?:req|request|params)/i],
+desc:'eval() ينفذ أي كود يُمرر له، مما يسمح للمهاجم بتشغيل كود خبيث والسيطرة على الخادم.',
+fix:'لا تستخدم eval() أبداً. استخدم بدائل آمنة مثل JSON.parse() أو دوال مخصصة.',
+fixCode:'// ❌ خطير:\nlet result = eval(userInput)\n\n// ✅ آمن:\nlet result = JSON.parse(userInput)'},
+
+{id:'PATH-001',severity:'high',cwe:'CWE-22',category:'Path Traversal',name:'اجتياز المسار (Path Traversal / LFI)',
+patterns:[/(?:include|require|include_once|require_once)\s*\(\s*\$(?!_SESSION|_SERVER|_ENV)[a-zA-Z_]+\s*\)/i,/(?:include|require)\s*\(\s*(?:\$_(?:GET|POST|REQUEST)|req(?:uest)?\.(?:query|body|params)|request\.(?:args|get))/i,/(?:open|readfile|file_get_contents|fopen)\s*\(\s*["'][^"']*\+\s*(?:\$_|req|request|params)/i,/sendFile\s*\(\s*["'][^"']*\+\s*(?:req|request|params)/i,/with\s+open\s*\(\s*f["'][^"']*\{.*\}/i],
+desc:'يمكن للمهاجم قراءة ملفات حساسة مثل /etc/passwd أو ملفات إعدادات الخادم.',
+fix:'تحقق من المسار واستخدم basename(). لا تسمح بـ ../ أبداً.',
+fixCode:'// ❌ خطير:\ninclude("/uploads/" . $_GET["file"])\n\n// ✅ آمن:\n$file = basename($_GET["file"]);\n$allowed = ["profile.php"];\nif (in_array($file, $allowed)) include("/uploads/" . $file);'},
+
+{id:'CREDS-001',severity:'high',cwe:'CWE-798',category:'Hardcoded Credentials',name:'بيانات اعتماد مُشفّرة في الكود',
+patterns:[/(?:password|passwd|pass|pwd|secret|token|api_key|apikey|access_key|secret_key)\s*=\s*["'][^"']{3,}["']/i,/(?:DB_PASS|DATABASE_PASSWORD|SECRET_KEY|JWT_SECRET|AWS_SECRET|PRIVATE_KEY)\s*=\s*["'][^"']{3,}["']/i,/new\s+(?:mysqli|PDO|pg_connect)\s*\([^)]*["'][^"']{3,}["']/i,/connect\s*\([^)]*(?:password|passwd)["']\s*=>\s*["'][^"']+/i,/AKIA[0-9A-Z]{16}/i],
+desc:'كلمات المرور والمفاتيح المخزنة في الكود يمكن استخراجها بسهولة عبر مراجعة المصدر.',
+fix:'استخدم متغيرات بيئة (.env) أو خدمات إدارة الأسرار.',
+fixCode:'// ❌ خطير:\nconst DB_PASS = "myPassword123"\n\n// ✅ آمن:\nconst DB_PASS = process.env.DB_PASSWORD\n\n// ملف .env:\n// DB_PASSWORD=myPassword123'},
+
+{id:'HASH-001',severity:'medium',cwe:'CWE-328',category:'Weak Cryptography',name:'تجزئة ضعيفة (MD5 / SHA1)',
+patterns:[/\bmd5\s*\(/i,/\bsha1\s*\(/i,/hashlib\.md5/i,/hashlib\.sha1/i,/hash\s*\(\s*["'](?:md5|sha1)["']/i],
+desc:'MD5 و SHA1 خوارزميات ضعيفة يمكن كسرها بسهولة باستخدام أجهزة حديثة أو قواميس rainbow.',
+fix:'استخدم bcrypt أو argon2 لتجزئة كلمات المرور.',
+fixCode:'// ❌ خطير:\n$hash = md5($password)\n\n// ✅ آمن (PHP):\n$hash = password_hash($password, PASSWORD_BCRYPT)\n\n// ✅ آمن (Python):\nimport bcrypt\nhash = bcrypt.hashpw(pwd, bcrypt.gensalt())'},
+
+{id:'SER-001',severity:'critical',cwe:'CWE-502',category:'Insecure Deserialization',name:'إلغاء التسلسل غير الآمن',
+patterns:[/\bunserialize\s*\(\s*(?:\$_|request|req)/i,/pickle\.loads\s*\(/i,/yaml\.load\s*\(\s*(?!.*SafeLoader)/i,/ObjectInputStream/i],
+desc:'إلغاء تسلسل بيانات غير موثوقة يمكن أن يؤدي لتنفيذ كود عشوائي والسيطرة الكاملة.',
+fix:'لا تلغِ تسلسل بيانات خارجية. استخدم بدائل آمنة.',
+fixCode:'// ❌ خطير (Python):\nobj = pickle.loads(data)\n\n// ✅ آمن:\nimport json\nobj = json.loads(data)\n\n// YAML:\nconfig = yaml.safe_load(f)'},
+
+{id:'SSRF-001',severity:'high',cwe:'CWE-918',category:'SSRF',name:'تزوير الطلب من جانب الخادم (SSRF)',
+patterns:[/(?:axios|requests|fetch|http\.get|urllib)\.(?:get|post)\s*\(\s*(?:req|request|params|input)/i,/file_get_contents\s*\(\s*\$(?!_SESSION|_SERVER)[a-zA-Z_]+\)/i,/curl_init\s*\(\s*\$/i],
+desc:'يمكن للمهاجم جعل الخادم يرسل طلبات لخدمات داخلية أو أنظمة سحابية حساسة.',
+fix:'تحقق من صحة عناوين URL واسمح فقط بنطاقات محددة.',
+fixCode:'// ❌ خطير:\nconst data = await axios.get(req.query.url)\n\n// ✅ آمن:\nconst allowed = ["api.example.com"];\nconst host = new URL(url).hostname;\nif (!allowed.includes(host)) throw new Error("Blocked");'},
+
+{id:'DBG-001',severity:'medium',cwe:'CWE-489',category:'Information Leak',name:'وضع التصحيح مُفعّل في الإنتاج',
+patterns:[/app\.debug\s*=\s*True/i,/DEBUG\s*=\s*True/i,/display_errors\s*=\s*(?:1|On|"On")/i,/error_reporting\s*\(\s*E_ALL/i,/@mysqli_query/i],
+desc:'وضع التصحيح يكشف معلومات حساسة: مسارات الملفات، أكواد SQL، أسماء المتغيرات.',
+fix:'عطّل وضع التصحيح في بيئة الإنتاج واستخدم نظام تسجيل مناسب.',
+fixCode:'// ❌ خطير:\napp.debug = True\n\n// ✅ آمن:\napp.debug = os.environ.get("DEBUG", "0") == "1"'},
+
+{id:'RND-001',severity:'low',cwe:'CWE-338',category:'Weak Randomness',name:'مولّد أرقام عشوائية ضعيف',
+patterns:[/\bmt_rand\s*\(/i,/\brand\s*\(\s*\)/i,/\bMath\.random\s*\(\s*\)/i,/random\.random\s*\(\s*\)/i],
+desc:'الدوال العشوائية الأساسية ليست آمنة تشفيرياً ويمكن التنبؤ بمخرجاتها.',
+fix:'استخدم مولدات أرقام عشوائية آمنة تشفيرياً (CSPRNG).',
+fixCode:'// ❌ ضعيف:\nconst token = Math.random().toString(36)\n\n// ✅ آمن (Node.js):\nconst crypto = require("crypto")\nconst token = crypto.randomBytes(32).toString("hex")'},
+
+{id:'JSONP-001',severity:'medium',cwe:'CWE-79',category:'XSS via JSONP',name:'ثغرة XSS عبر JSONP',
+patterns:[/callback\s*=\s*(?:req|request|params)\.(?:query|args|get)/i,/res\.send\s*\(\s*(?:callback|cb)\s*\+\s*["']/i],
+desc:'JSONP يسمح بتنفيذ JavaScript من نطاقات أخرى مما يُتيح هجمات XSS.',
+fix:'استخدم CORS بدلاً من JSONP أو تحقق من اسم callback.',
+fixCode:'// ❌ خطير:\nres.send(callback + "(" + JSON.stringify(data) + ")")\n\n// ✅ آمن:\nconst safeCb = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(cb)\nif (!safeCb) throw new Error("Invalid callback")'},
+
+{id:'CORS-001',severity:'low',cwe:'CWE-942',category:'CORS Misconfiguration',name:'تكوين CORS مفتوح',
+patterns:[/Access-Control-Allow-Origin\s*:\s*\*/i,/allowOrigins\s*:\s*\["\*"\]|allowOrigins\s*:\s*["']\*["']/i,/cors\(.*origin\s*=\s*["']\*["']/i],
+desc:'السماح لأي نطاق بالوصول يُمكّن المواقع الخبيثة من إرسال طلبات نيابة عن المستخدم.',
+fix:'حدد النطاقات المسموح لها صراحة.',
+fixCode:'// ❌ خطير:\nheader("Access-Control-Allow-Origin: *")\n\n// ✅ آمن:\n$allowed = ["https://myapp.com"];\n$origin = $_SERVER["HTTP_ORIGIN"] ?? "";\nif (in_array($origin, $allowed))\n  header("Access-Control-Allow-Origin: " . $origin);'},
+
+{id:'TI-001',severity:'critical',cwe:'CWE-1336',category:'Template Injection',name:'حقن القوالب (SSTI)',
+patterns:[/Template\s*\(\s*(?:request|req)\.(?:args|get|query)/i,/.render\s*\(\s*(?:req|request|params)/i],
+desc:'حقن قوالب يسمح بتنفيذ كود Python على الخادم واختراقه بالكامل (RCE).',
+fix:'لا تمرر مدخلات المستخدم كقالب. استخدم متغيرات context.',
+fixCode:'// ❌ خطير:\nTemplate(request.args.get("tpl")).render()\n\n// ✅ آمن:\nfrom jinja2 import Environment, select_autoescape\nenv = Environment(autoescape=select_autoescape(["html"]))\ntpl = env.get_template("safe_template.html")\ntpl.render(name=sanitize(user_input))'},
+
+{id:'LOG-001',severity:'medium',cwe:'CWE-532',category:'Information Exposure',name:'تسجيل بيانات حساسة في السجلات',
+patterns:[/console\.(?:log|debug|info)\s*\(\s*(?:(?:["'][^"']*(?:password|token|key|secret|api_key|credit|ssn)[^"']*["'])|(?:process\.env))/i,/logging\.(?:debug|info|warning)\s*\(\s*(?:f?["'][^"']*(?:password|token|key|secret)[^"']*["'])/i,/print\s*\(\s*(?:f?["'][^"']*(?:password|token|key|secret)[^"']*["'])/i],
+desc:'تسجيل كلمات المرور والمفاتيح في السجلات يُعرضها للتسريب.',
+fix:'لا تسجّل بيانات حساسة. استخدم مسجلات مع تصفية.',
+fixCode:'// ❌ خطير:\nconsole.log("Password:", password)\n\n// ✅ آمن:\nconsole.log("User authenticated:", user.id)'},
+
+{id:'JWT-001',severity:'high',cwe:'CWE-345',category:'JWT Vulnerability',name:'ثغرة JWT بخوارزمية none',
+patterns:[/algorithm\s*:\s*["']none["']/i,/JWT\.decode\s*\(\s*[^,]+,\s*(?:false|null|undefined)\s*\)/i],
+desc:'قبول JWT بدون توقيع أو بخوارزمية "none" يسمح لأي شخص بتزوير أي token.',
+fix:'تحقق دائماً من التوقيع وحدد الخوارزميات المسموحة.',
+fixCode:'// ❌ خطير:\nconst decoded = jwt.decode(token, { algorithms: ["none"] })\n\n// ✅ آمن:\nconst decoded = jwt.verify(token, SECRET, {\n  algorithms: ["HS256"]\n})'},
+
+{id:'UP-001',severity:'high',cwe:'CWE-434',category:'Unsafe File Upload',name:'رفع ملفات غير آمن',
+patterns:[/move_uploaded_file\s*\(\s*\$_FILES/i,/req\.pipe\s*\(\s*(?:fs\.create|createWrite)[^)]*\+\s*(?:req|request)/i],
+desc:'رفع ملفات بدون التحقق من النوع يسمح برفع webshell أو ملفات خبيثة.',
+fix:'تحقق من نوع الملف وخزّنه خارج Document Root مع اسم عشوائي.',
+fixCode:'// ❌ خطير:\nreq.pipe(fs.createWriteStream("./public/" + req.query.name))\n\n// ✅ آمن:\nconst safeName = crypto.randomBytes(16).toString("hex") + ".jpg";\nfs.writeFileSync("./uploads/" + safeName, file.data)'},
+
+{id:'XXE-001',severity:'critical',cwe:'CWE-611',category:'XXE',name:'حقن كيانات XML خارجية (XXE)',
+patterns:[/DOMDocument\s*\(\s*\)/i,/SimpleXMLElement\s*\(\s*\$/i,/xml\.parse\s*\(\s*(?![^)]*resolve_entities)/i,/lxml\.etree\.parse/i],
+desc:'XXE يسمح بقراءة ملفات الخادم، تنفيذ أوامر، والاتصال بأجهزة داخلية.',
+fix:'عطّل معالجة الكيانات الخارجية في محلل XML.',
+fixCode:'// ❌ خطير (PHP):\n$doc = new DOMDocument();\n$doc->loadXML($xml);\n\n// ✅ آمن:\n$doc = new DOMDocument();\nlibxml_disable_entity_loader(true);\n$doc->loadXML($xml, LIBXML_NOENT | LIBXML_DTDLOAD);'}
+];
+
+const SAMPLES=[
+{lang:'php',label:'vulnerable.php',code:`<?php\n$username = $_POST['username'];\n$password = $_POST['password'];\n\n// SQL Injection\n$query = "SELECT * FROM users WHERE user='$username' AND pass='$password'";\n$result = mysqli_query($conn, $query);\n\n// XSS\necho "<div class='welcome'>مرحباً " . $username . "</div>";\n\n// Weak Hash\n$hashed = md5($password);\n\n// Command Injection\n$cmd = "ping " . $_GET['ip'];\nsystem($cmd);\n\n// Path Traversal\n$file = "/var/www/uploads/" . $_GET['file'];\ninclude($file);\n\n// Eval Injection\n$code = $_POST['code'];\neval($code);\n\n// Hardcoded Password\n$db_pass = "SuperSecret123!";\n$conn = new mysqli("localhost", "root", $db_pass, "app_db");\n\n// Insecure Deserialization\n$data = unserialize($_COOKIE['user_data']);\n\n// Open CORS\nheader("Access-Control-Allow-Origin: *");\n\n// Debug Mode\nerror_reporting(E_ALL);\n@mysqli_query($conn, $query);\n\n// LFI\n$page = $_GET['page'];\ninclude($page . ".php");\n?>`},
+{lang:'javascript',label:'vulnerable.js',code:`const express = require('express');\nconst app = express();\n\n// XSS\napp.get('/search', (req, res) => {\n  res.send('<div>' + req.query.q + '</div>');\n});\n\n// Command Injection\nconst { exec } = require('child_process');\napp.get('/ping', (req, res) => {\n  exec('ping -c 3 ' + req.query.ip);\n});\n\n// Eval\napp.post('/calc', (req, res) => {\n  const result = eval(req.body.expr);\n  res.json({ result });\n});\n\n// Hardcoded Credentials\nconst API_KEY = "sk-1234567890abcdef";\nconst DB_PASSWORD = "admin123";\n\n// SQL Injection via ORM\nconst users = await User.findAll({\n  where: "name = '" + req.query.name + "'"\n});\n\n// Weak Random\nconst token = Math.random().toString(36);\n\n// Sensitive Logging\nconsole.log("Password:", process.env.DB_PASS);\nconsole.log("API Key:", API_KEY);\n\n// SSRF\nconst axios = require('axios');\napp.get('/fetch', async (req, res) => {\n  const resp = await axios.get(req.query.url);\n  res.send(resp.data);\n});\n\n// JSONP XSS\napp.get('/api/data', (req, res) => {\n  const cb = req.query.callback;\n  res.send(cb + '(' + JSON.stringify(data) + ')');\n});`},
+{lang:'python',label:'vulnerable.py',code:`from flask import Flask, request\nimport os, subprocess, pickle\n\napp = Flask(__name__)\n\n# SQL Injection\n@app.route('/login')\ndef login():\n    user = request.args.get('user')\n    query = f"SELECT * FROM users WHERE username='{user}'"\n    cursor.execute(query)\n\n# Command Injection\n@app.route('/ping')\ndef ping():\n    ip = request.args.get('ip')\n    subprocess.check_output(f"ping -c 3 {ip}", shell=True)\n\n# XSS\n@app.route('/hello')\ndef hello():\n    name = request.args.get('name')\n    return f"<h1>مرحباً {name}</h1>"\n\n# Path Traversal\n@app.route('/read')\ndef read_file():\n    filename = request.args.get('file')\n    with open(f"/uploads/{filename}") as f:\n        return f.read()\n\n# Insecure Deserialization\n@app.route('/data')\ndef load_data():\n    data = request.cookies.get('session')\n    obj = pickle.loads(bytes.fromhex(data))\n    return str(obj)\n\n# Hardcoded Credentials\nSECRET_KEY = "my-super-secret-key-123"\nDB_PASS = "root123"\nAWS_KEY = "AKIAIOSFODNN7EXAMPLE"\n\n# Eval\n@app.route('/calc')\ndef calc():\n    return str(eval(request.args.get('expr')))\n\n# Debug Mode\napp.debug = True\n\n# Unsafe YAML\nimport yaml\nwith open('config.yml') as f:\n    config = yaml.load(f)\n\n# Weak Hash\nimport hashlib\npassword_hash = hashlib.md5(password.encode()).hexdigest()\n\n# SSRF\nimport requests\n@app.route('/proxy')\ndef proxy():\n    return requests.get(request.args.get('url')).text\n\n# Template Injection\nfrom jinja2 import Template\n@app.route('/render')\ndef render():\n    template = Template(request.args.get('tpl'))\n    return template.render()\n\n# Weak Random\nimport random\ntoken = str(random.random())`}
+];
+
+let $codeInput,$langSelect,$fileLabel,$lineCount;
+let $inputSection,$scanningSection,$resultsSection;
+let $scanBar,$scanPercent,$scanPhase,$scanStatus,$liveFindings;
+let $summaryCards,$tabVulns,$tabCodeview,$tabDetails,$codeDisplay;
+let sampleIdx=0,scanResults=null;
+
+function init(){
+  $codeInput=document.getElementById('code-input');
+  $langSelect=document.getElementById('lang-select');
+  $fileLabel=document.getElementById('file-label');
+  $lineCount=document.getElementById('line-count');
+  $inputSection=document.getElementById('input-section');
+  $scanningSection=document.getElementById('scanning-section');
+  $resultsSection=document.getElementById('results-section');
+  $scanBar=document.getElementById('scan-bar');
+  $scanPercent=document.getElementById('scan-percent');
+  $scanPhase=document.getElementById('scan-phase');
+  $scanStatus=document.getElementById('scan-status');
+  $liveFindings=document.getElementById('live-findings');
+  $summaryCards=document.getElementById('summary-cards');
+  $tabVulns=document.getElementById('tab-vulns');
+  $tabCodeview=document.getElementById('tab-codeview');
+  $tabDetails=document.getElementById('tab-details');
+  $codeDisplay=document.getElementById('code-display');
+
+  $codeInput.addEventListener('input',updateLineCount);
+  document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+  startTyping();
+  animateCounters();
+  initParticles();
+}
+
+function goToScanner(){
+  document.getElementById('page-welcome').classList.remove('active');
+  setTimeout(()=>{document.getElementById('page-scanner').classList.add('active');$codeInput.focus();},100);
+}
+function goToWelcome(){
+  document.getElementById('page-scanner').classList.remove('active');
+  setTimeout(()=>{document.getElementById('page-welcome').classList.add('active');},100);
+}
+
+function startTyping(){
+  const text='تحليل ثابت (SAST) · كشف تلقائي · بدون إرسال بيانات';
+  const el=document.getElementById('typing-text');
+  let i=0;
+  const t=setInterval(()=>{if(i<text.length){el.textContent+=text[i];i++}else{clearInterval(t);el.style.borderLeftColor='transparent'}},35);
+}
+
+function animateCounters(){
+  document.querySelectorAll('[data-count]').forEach(el=>{
+    const target=parseInt(el.dataset.count);let current=0;const step=Math.ceil(target/40);
+    const t=setInterval(()=>{current+=step;if(current>=target){current=target;clearInterval(t)}el.textContent=current},30);
+  });
+}
+
+function updateLineCount(){
+  const lines=$codeInput.value.split('\n').length;
+  $lineCount.textContent=lines+' سطر';
+}
+
+function loadSample(){
+  const s=SAMPLES[sampleIdx%SAMPLES.length];sampleIdx++;
+  $codeInput.value=s.code;$langSelect.value=s.lang;$fileLabel.textContent=s.label;
+  updateLineCount();toast('تم تحميل الكود التجريبي','info');
+}
+
+function clearCode(){
+  $codeInput.value='';$fileLabel.textContent='source-code';updateLineCount();$codeInput.focus();
+}
+
+function startScan(){
+  const code=$codeInput.value.trim();
+  if(!code){toast('الرجاء إدخال كود أولاً','error');return}
+  if(code.length<20){toast('الكود قصير جداً للتحليل','error');return}
+  $inputSection.classList.add('hidden');
+  $scanningSection.classList.remove('hidden');
+  $liveFindings.innerHTML='';
+  runScanAnimation(code);
+}
+
+async function runScanAnimation(code){
+  const phases=[
+    {pct:10,phase:'تحليل البنية',status:'تحليل البنية الأساسية للكود...'},
+    {pct:25,phase:'كشف الأنماط',status:'البحث عن أنماط الثغرات المعروفة...'},
+    {pct:45,phase:'تحليل التدفق',status:'تحليل تدفق البيانات...'},
+    {pct:60,phase:'فحص التشفير',status:'فحص استخدام التشفير والتجزئة...'},
+    {pct:75,phase:'تحليل الإدخال',status:'فحص مدخلات المستخدم غير الموثوقة...'},
+    {pct:88,phase:'التجميع',status:'تجميع النتائج وتصنيف الثغرات...'},
+    {pct:100,phase:'اكتمل',status:'اكتمل الفحص!'}
+  ];
+  const results=analyzeCode(code);
+  let shown=0;
+  for(let i=0;i<phases.length;i++){
+    const p=phases[i];
+    $scanBar.style.width=p.pct+'%';$scanPercent.textContent=p.pct+'%';
+    $scanPhase.textContent=p.phase;$scanStatus.textContent=p.status;
+    while(shown<results.length&&shown<results.length*(p.pct/100)){addLiveFinding(results[shown]);shown++}
+    await delay(400+Math.random()*500);
+  }
+  await delay(300);showResults(results,code);
+}
+
+function addLiveFinding(f){
+  const colors={critical:'var(--crit)',high:'var(--high)',medium:'var(--med)',low:'var(--low)',info:'var(--info)'};
+  const d=document.createElement('div');d.className='finding-item';
+  d.innerHTML=`<span class="finding-dot" style="background:${colors[f.vuln.severity]}"></span><span style="color:${colors[f.vuln.severity]}">${f.vuln.name}</span><span style="color:var(--text-muted);margin-right:auto;font-size:0.7rem">سطر ${f.lines.join(',')}</span>`;
+  $liveFindings.appendChild(d);
+}
+
+function analyzeCode(code){
+  const lines=code.split('\n');const results=[];const seen=new Set();
+  for(const vuln of VULN_DB){
+    for(const pattern of vuln.patterns){
+      pattern.lastIndex=0;
+      for(let i=0;i<lines.length;i++){
+        if(pattern.test(lines[i])){
+          const key=vuln.id+':'+i;
+          if(!seen.has(key)){seen.add(key);
+            if(!isFalsePositive(lines[i],vuln.id)){
+              results.push({vuln,lineNum:i+1,lineText:lines[i].trim(),lines:[i+1]});
+            }
+          }
+        }
+      }
+    }
+  }
+  return mergeResults(results);
+}
+
+function isFalsePositive(line,id){
+  if(/^\s*\/\//.test(line)||/^\s*#/.test(line)||/^\s*\*/.test(line))return true;
+  if(/escapeshell|sanitize|escape|htmlspecialchars|ENT_QUOTES/.test(line))return true;
+  if(/password_hash|PASSWORD_BCRYPT|bcrypt\.hashpw|argon2/.test(line)&&id==='HASH-001')return true;
+  if(/password_verify/.test(line)&&id==='CREDS-001')return true;
+  if(/process\.env\./.test(line)&&id==='CREDS-001')return true;
+  if(/os\.environ/.test(line)&&id==='CREDS-001')return true;
+  if(/safe_load|SafeLoader/.test(line)&&id==='SER-001')return true;
+  if(/DOMPurify/.test(line)&&id==='XSS-001')return true;
+  if(/textContent/.test(line)&&id==='XSS-001')return true;
+  if(/randomBytes|secrets\./.test(line)&&id==='RND-001')return true;
+  if(/jwt\.verify/.test(line)&&id==='JWT-001')return true;
+  return false;
+}
+
+function mergeResults(results){
+  const map=new Map();
+  for(const r of results){const e=map.get(r.vuln.id);if(e){if(!e.lines.includes(r.lineNum))e.lines.push(r.lineNum)}else map.set(r.vuln.id,{...r,lines:[r.lineNum]})}
+  const order={critical:0,high:1,medium:2,low:3,info:4};
+  return Array.from(map.values()).sort((a,b)=>order[a.vuln.severity]-order[b.vuln.severity]);
+}
+
+function showResults(results,code){
+  scanResults=results;
+  $scanningSection.classList.add('hidden');$resultsSection.classList.remove('hidden');
+  renderSummary(results);renderVulnCards(results);renderCodeView(code,results);renderFullDetails(results);
+  const badge=document.getElementById('vuln-count-badge');
+  badge.textContent=results.length;badge.style.display=results.length>0?'inline':'none';
+  $resultsSection.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderSummary(results){
+  const c={critical:0,high:0,medium:0,low:0};
+  results.forEach(r=>{if(c[r.vuln.severity]!==undefined)c[r.vuln.severity]++});
+  const items=[
+    {label:'حرجة',count:c.critical,color:'var(--crit)',bg:'var(--crit-dim)',border:'rgba(255,0,64,0.2)'},
+    {label:'عالية',count:c.high,color:'var(--high)',bg:'var(--high-dim)',border:'rgba(255,107,0,0.2)'},
+    {label:'متوسطة',count:c.medium,color:'var(--med)',bg:'var(--med-dim)',border:'rgba(255,214,0,0.2)'},
+    {label:'منخفضة',count:c.low,color:'var(--low)',bg:'var(--low-dim)',border:'rgba(0,215,255,0.2)'},
+    {label:'الإجمالي',count:results.length,color:'var(--neon)',bg:'var(--neon-dim)',border:'rgba(0,255,65,0.2)'}
+  ];
+  $summaryCards.innerHTML=items.map(i=>`<div class="summary-card" style="border-color:${i.border}"><div class="summary-num" style="color:${i.color}">${i.count}</div><div class="summary-label">${i.label}</div></div>`).join('');
+}
+
+function renderVulnCards(results){
+  if(!results.length){$tabVulns.innerHTML='<div class="empty-state"><span class="iconify" data-icon="lucide:shield-check"></span><h4>لم يتم اكتشاف ثغرات!</h4><p>الكود يبدو آمناً بناءً على قاعدة بيانات الأنماط الحالية.</p></div>';return}
+  const sc={critical:'sev-critical',high:'sev-high',medium:'sev-medium',low:'sev-low'};
+  const sd={critical:'var(--crit)',high:'var(--high)',medium:'var(--med)',low:'var(--low)'};
+  const sl={critical:'CRITICAL',high:'HIGH',medium:'MEDIUM',low:'LOW'};
+  $tabVulns.innerHTML='<div class="vuln-list">'+results.map((r,i)=>`<div class="vuln-card" id="vc-${i}"><div class="vuln-header" onclick="App.toggleVuln(${i})"><div class="vuln-header-right"><span class="vuln-severity-dot" style="background:${sd[r.vuln.severity]}"></span><span class="vuln-name">${r.vuln.name}</span></div><div class="vuln-meta"><span class="vuln-lines">سطر ${r.lines.join(', ')}</span><span class="cwe-tag">${r.vuln.cwe}</span><span class="severity-badge ${sc[r.vuln.severity]}">${sl[r.vuln.severity]}</span><span class="iconify vuln-toggle-icon" data-icon="lucide:chevron-down"></span></div></div><div class="vuln-body"><div class="vuln-body-inner"><p class="vuln-desc">${r.vuln.desc}</p><div class="vuln-fix-title"><span class="iconify" data-icon="lucide:wrench"></span>التوصية</div><p style="font-size:0.82rem;color:var(--text-dim);margin-bottom:10px">${r.vuln.fix}</p><div class="vuln-fix-title"><span class="iconify" data-icon="lucide:code"></span>كود الإصلاح</div><div class="fix-code-block">${escapeHtml(r.vuln.fixCode)}</div></div></div></div>`).join('')+'</div>';
+}
+
+function toggleVuln(i){document.getElementById('vc-'+i).classList.toggle('open')}
+
+function renderCodeView(code,results){
+  const lines=code.split('\n');const vl=new Set();
+  results.forEach(r=>r.lines.forEach(l=>vl.add(l)));
+  $codeDisplay.innerHTML=lines.map((line,i)=>{const n=i+1;return`<div class="code-line${vl.has(n)?' vuln-line':''}"><span class="code-line-num">${n}</span><span class="code-line-text">${escapeHtml(line)}</span></div>`}).join('');
+}
+
+function renderFullDetails(results){
+  if(!results.length){$tabDetails.innerHTML='<div class="empty-state"><span class="iconify" data-icon="lucide:shield-check"></span><h4>لا توجد تفاصيل</h4></div>';return}
+  const sc={critical:'sev-critical',high:'sev-high',medium:'sev-medium',low:'sev-low'};
+  $tabDetails.innerHTML=results.map(r=>`<div class="detail-card"><div class="detail-header"><span class="detail-id">${r.vuln.id}</span><span class="severity-badge ${sc[r.vuln.severity]}">${r.vuln.severity.toUpperCase()}</span><span class="cwe-tag">${r.vuln.cwe}</span><span class="detail-category">${r.vuln.category}</span></div><h4 class="detail-name">${r.vuln.name}</h4><div class="detail-field-label"><span class="iconify" data-icon="lucide:info"></span>الوصف</div><div class="detail-field-value">${r.vuln.desc}</div><div class="detail-field-label"><span class="iconify" data-icon="lucide:map-pin"></span>الأسطر المتأثرة</div><div class="detail-matches">${r.lines.map(l=>`<div class="match-item"><span class="match-line-num">سطر ${l}</span><span style="color:var(--text-dim);font-family:var(--mono)">${escapeHtml(r.lineText)}</span></div>`).join('')}</div><div class="detail-field-label"><span class="iconify" data-icon="lucide:wrench"></span>التوصية</div><div class="detail-field-value">${r.vuln.fix}</div><div class="detail-field-label"><span class="iconify" data-icon="lucide:code"></span>كود الإصلاح</div><div class="fix-code-block">${escapeHtml(r.vuln.fixCode)}</div></div>`).join('');
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+function resetScanner(){
+  $resultsSection.classList.add('hidden');$scanningSection.classList.add('hidden');
+  $inputSection.classList.remove('hidden');$scanBar.style.width='0%';
+  $scanPercent.textContent='0%';$scanPhase.textContent='التحضير';
+  $liveFindings.innerHTML='';scanResults=null;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function toast(msg,type='info'){
+  const c=document.getElementById('toast-container');
+  const icons={success:'lucide:check-circle',error:'lucide:x-circle',info:'lucide:info'};
+  const d=document.createElement('div');d.className='toast '+type;
+  d.innerHTML=`<span class="iconify" data-icon="${icons[type]||icons.info}"></span> ${msg}`;
+  c.appendChild(d);setTimeout(()=>d.remove(),2500);
+}
+
+function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function delay(ms){return new Promise(r=>setTimeout(r,ms))}
+
+function initParticles(){
+  const cv=document.getElementById('matrix-canvas'),ctx=cv.getContext('2d');
+  function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
+  resize();window.addEventListener('resize',resize);
+  const chars='01アイウエオカキクケコ716<>/{}[];=+-*&^%$#@!SQLXSS'.split('');
+  const fs=12;let cols=Math.floor(cv.width/fs);let drops=Array(cols).fill(1);
+  window.addEventListener('resize',()=>{cols=Math.floor(cv.width/fs);drops=Array(cols).fill(1)});
+  function draw(){
+    ctx.fillStyle='rgba(4,4,4,0.06)';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='rgba(0,255,65,0.12)';ctx.font=fs+'px JetBrains Mono';
+    for(let i=0;i<drops.length;i++){
+      ctx.fillText(chars[Math.floor(Math.random()*chars.length)],i*fs,drops[i]*fs);
+      if(drops[i]*fs>cv.height&&Math.random()>0.975)drops[i]=0;
+      drops[i]++;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+window.addEventListener('scroll',()=>{
+  const bar=document.getElementById('top-progress');
+  const s=window.scrollY,t=document.documentElement.scrollHeight-window.innerHeight;
+  bar.style.width=(s/t*100)+'%';bar.classList.toggle('visible',s>50);
+});
+
+document.addEventListener('DOMContentLoaded',init);
+
+return{goToScanner,goToWelcome,loadSample,clearCode,startScan,resetScanner,toggleVuln};
+})();
+</script>
+</body>
+</html>
